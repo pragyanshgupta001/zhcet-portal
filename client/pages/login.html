@@ -5,36 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Login — ZHCET</title>
   <link rel="stylesheet" href="/css/style.css"/>
+
+  <style>
+    .role-container {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .role-card {
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 150px;
+      text-align: center;
+      transition: 0.3s;
+      background: #f9fafb;
+    }
+
+    .role-card:hover {
+      background: #e0f2fe;
+      transform: scale(1.05);
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
 </head>
+
 <body>
 
 <div class="login-wrap">
   <div class="login-card">
+
     <a href="/index.html" style="font-size:.875rem;color:#166534;text-decoration:none;">← Back to Home</a>
-    <h1>Sign In</h1>
-    <div id="alert" style="display:none;"></div>
-    <div class="form-group" style="margin-bottom:1rem;">
-      <label>Email address</label>
-      <input type="email" id="email" placeholder="admin@zhcet.ac.in"/>
+
+    <!-- STEP 1: ROLE SELECTION -->
+    <div id="roleSelection">
+      <h1>Select Role</h1>
+
+      <div class="role-container">
+        <div class="role-card" onclick="selectRole('admin')">
+          <h3>Admin</h3>
+        </div>
+
+        <div class="role-card" onclick="selectRole('faculty')">
+          <h3>Faculty</h3>
+        </div>
+      </div>
     </div>
-    <div class="form-group" style="margin-bottom:1.25rem;">
-      <label>Password</label>
-      <input type="password" id="password" placeholder="••••••••"/>
+
+    <!-- STEP 2: LOGIN FORM -->
+    <div id="loginForm" class="hidden">
+      <h1 id="roleTitle">Sign In</h1>
+
+      <div id="alert" style="display:none;"></div>
+
+      <div class="form-group" style="margin-bottom:1rem;">
+        <label>Email address</label>
+        <input type="email" id="email" placeholder="Enter email"/>
+      </div>
+
+      <div class="form-group" style="margin-bottom:1.25rem;">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••"/>
+      </div>
+
+      <button class="btn-primary" style="width:100%;padding:.75rem;" onclick="handleLogin()">
+        Sign In
+      </button>
+
+      <p style="text-align:center;margin-top:10px;">
+        <a href="#" onclick="goBack()">← Change Role</a>
+      </p>
     </div>
-    <button class="btn-primary" style="width:100%;padding:.75rem;" onclick="handleLogin()">Sign In</button>
-    <p style="font-size:.75rem;color:#9ca3af;text-align:center;margin-top:1.25rem;">Students can browse without logging in.</p>
+
   </div>
 </div>
 
 <script src="../js/api.js"></script>
 <script src="../js/auth.js"></script>
+
 <script>
-  // Already logged in? redirect
+  let selectedRole = '';
+
+  // Redirect if already logged in
   const existing = getUser();
   if (existing) {
     if (existing.role === 'admin') window.location.href = '/pages/dashboard/admin.html';
     else if (existing.role === 'faculty') window.location.href = '/pages/dashboard/faculty.html';
     else window.location.href = '/index.html';
+  }
+
+  function selectRole(role) {
+    selectedRole = role;
+
+    document.getElementById('roleSelection').style.display = 'none';
+    document.getElementById('loginForm').style.display = 'block';
+
+    document.getElementById('roleTitle').innerText = `Sign in as ${role}`;
+  }
+
+  function goBack() {
+    selectedRole = '';
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('roleSelection').style.display = 'block';
   }
 
   document.getElementById('password').addEventListener('keydown', e => {
@@ -45,7 +123,13 @@
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     const alert = document.getElementById('alert');
+
     alert.style.display = 'none';
+
+    if (!selectedRole) {
+      showAlert('Please select a role first.', 'error');
+      return;
+    }
 
     if (!email || !password) {
       showAlert('Please enter email and password.', 'error');
@@ -53,11 +137,24 @@
     }
 
     try {
-      const user = await api.post('/api/auth/login', { email, password });
+      const user = await api.post('/api/auth/login', {
+        email,
+        password,
+        role: selectedRole   // 👈 IMPORTANT
+      });
+
+      if (user.role !== selectedRole) {
+        showAlert('Incorrect role selected.', 'error');
+        return;
+      }
+
       saveUser(user);
-      if (user.role === 'admin') window.location.href = '/pages/dashboard/admin.html';
-      else if (user.role === 'faculty') window.location.href = '/pages/dashboard/faculty.html';
-      else window.location.href = '/index.html';
+
+      if (user.role === 'admin')
+        window.location.href = '/pages/dashboard/admin.html';
+      else
+        window.location.href = '/pages/dashboard/faculty.html';
+
     } catch (err) {
       showAlert(err.message || 'Login failed.', 'error');
     }
@@ -70,5 +167,6 @@
     el.style.display = 'block';
   }
 </script>
+
 </body>
 </html>
