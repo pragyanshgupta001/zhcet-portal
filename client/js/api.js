@@ -1,4 +1,4 @@
-const BASE = 'http://localhost:5000';
+const BASE = window.location.origin;
 
 async function apiFetch(path, options = {}) {
   const res = await fetch(BASE + path, {

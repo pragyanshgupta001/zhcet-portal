@@ -10,7 +10,7 @@ const connectDB    = require('./src/config/db');
 const app = express();
 connectDB();
 
-app.use(helmet({ contentSecurityPolicy: false }));   // ← only change
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan('dev'));
 app.use(cors({
   origin:      process.env.CLIENT_URL || 'http://localhost:5000',
@@ -31,6 +31,9 @@ app.use('/api/college',     require('./src/routes/collegeRoutes'));
 // Global error handler
 app.use((err, req, res, next) => {
   res.status(err.statusCode || 500).json({ message: err.message || 'Server Error' });
+});
+app.use((req, res) => {
+  res.sendFile(path.join(__dirname, '../client/index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
