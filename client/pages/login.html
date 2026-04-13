@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — ZHCET</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <a href="/index.html" style="font-size:.875rem;color:#166534;text-decoration:none;">← Back to Home</a>
+    <h1>Sign In</h1>
+    <div id="alert" style="display:none;"></div>
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label>Email address</label>
+      <input type="email" id="email" placeholder="admin@zhcet.ac.in"/>
+    </div>
+    <div class="form-group" style="margin-bottom:1.25rem;">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="••••••••"/>
+    </div>
+    <button class="btn-primary" style="width:100%;padding:.75rem;" onclick="handleLogin()">Sign In</button>
+    <p style="font-size:.75rem;color:#9ca3af;text-align:center;margin-top:1.25rem;">Students can browse without logging in.</p>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script>
+  // Already logged in? redirect
+  const existing = getUser();
+  if (existing) {
+    if (existing.role === 'admin') window.location.href = '/pages/dashboard/admin.html';
+    else if (existing.role === 'faculty') window.location.href = '/pages/dashboard/faculty.html';
+    else window.location.href = '/index.html';
+  }
+
+  document.getElementById('password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+
+  async function handleLogin() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const alert = document.getElementById('alert');
+    alert.style.display = 'none';
+
+    if (!email || !password) {
+      showAlert('Please enter email and password.', 'error');
+      return;
+    }
+
+    try {
+      const user = await api.post('/api/auth/login', { email, password });
+      saveUser(user);
+      if (user.role === 'admin') window.location.href = '/pages/dashboard/admin.html';
+      else if (user.role === 'faculty') window.location.href = '/pages/dashboard/faculty.html';
+      else window.location.href = '/index.html';
+    } catch (err) {
+      showAlert(err.message || 'Login failed.', 'error');
+    }
+  }
+
+  function showAlert(msg, type) {
+    const el = document.getElementById('alert');
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

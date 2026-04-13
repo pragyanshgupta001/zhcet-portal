@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Departments — ZHCET</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/index.html" class="brand">ZHCET Portal</a>
+  <div class="nav-links">
+    <a href="/index.html">Home</a>
+    <a href="/pages/departments.html">Academics</a>
+    <a href="/pages/faculties.html">Faculty</a>
+    <a id="nav-admin" href="/pages/dashboard/admin.html"   style="display:none">Admin</a>
+    <a id="nav-faculty" href="/pages/dashboard/faculty.html" style="display:none">My Profile</a>
+  </div>
+  <a id="nav-auth" href="/pages/login.html" class="btn-login">Login</a>
+</nav>
+
+<div class="container">
+  <p style="color:#9ca3af;font-size:.85rem;margin-bottom:.25rem;">Academics</p>
+  <h1 style="font-size:1.8rem;color:#166534;margin-bottom:2rem;">Departments</h1>
+  <div id="grid" class="grid grid-3">
+    <!-- skeleton -->
+    <div class="skeleton" style="height:140px;"></div>
+    <div class="skeleton" style="height:140px;"></div>
+    <div class="skeleton" style="height:140px;"></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script>
+  renderNav();
+
+  api.get('/api/departments').then(departments => {
+    document.getElementById('grid').innerHTML = departments.map(d => `
+      <a class="card dept-card" href="/pages/faculties.html?dept=${d._id}&deptName=${encodeURIComponent(d.name)}">
+        <span class="badge">${d.shortName}</span>
+        <div class="dept-name">${d.name}</div>
+        <div class="dept-desc">${d.description || ''}</div>
+        <div class="dept-meta">
+          <span>${d.facultyCount || 0} faculty members</span>
+          ${d.established ? `<span>Est. ${d.established}</span>` : ''}
+        </div>
+        ${d.hod ? `<div style="font-size:.75rem;color:#9ca3af;margin-top:.5rem;">HoD: <span style="color:#374151">${d.hod.name}</span></div>` : ''}
+      </a>
+    `).join('');
+  });
+</script>
+</body>
+</html>

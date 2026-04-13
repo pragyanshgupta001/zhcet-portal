@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Faculty — ZHCET</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/index.html" class="brand">ZHCET Portal</a>
+  <div class="nav-links">
+    <a href="/index.html">Home</a>
+    <a href="/pages/departments.html">Academics</a>
+    <a href="/pages/faculties.html">Faculty</a>
+    <a id="nav-admin" href="/pages/dashboard/admin.html" style="display:none">Admin</a>
+    <a id="nav-faculty" href="/pages/dashboard/faculty.html" style="display:none">My Profile</a>
+  </div>
+  <a id="nav-auth" href="/pages/login.html" class="btn-login">Login</a>
+</nav>
+
+<div class="container">
+  <div id="breadcrumb" class="breadcrumb"></div>
+  <div id="content"></div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script>
+  renderNav();
+  const id = new URLSearchParams(window.location.search).get('id');
+  if (!id) window.location.href = '/pages/faculties.html';
+
+  api.get(`/api/faculties/${id}`).then(f => {
+    document.title = f.name + ' — ZHCET';
+
+    document.getElementById('breadcrumb').innerHTML = `
+      <a href="/pages/departments.html">Departments</a>
+      <span>/</span>
+      <a href="/pages/faculties.html?dept=${f.department?._id}&deptName=${encodeURIComponent(f.department?.name||'')}">${f.department?.name || ''}</a>
+      <span>/</span>
+      <span style="color:#374151">${f.name}</span>
+    `;
+
+    document.getElementById('content').innerHTML = `
+      <div style="border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+        <div class="profile-header">
+          <img src="${f.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(f.name)}&size=96&background=fff&color=166534`}" alt="${f.name}"/>
+          <div>
+            <h1>${f.name}</h1>
+            <div class="sub">${f.designation}</div>
+            <div class="sub" style="margin-top:.25rem;">${f.department?.name || ''} · ID: ${f.facultyId}</div>
+          </div>
+        </div>
+        <div class="profile-body">
+          <div>
+            <div class="section-title">Contact</div>
+            <p style="font-size:.875rem;color:#6b7280;margin-bottom:.3rem;">Email: <span style="color:#111827">${f.email}</span></p>
+            <p style="font-size:.875rem;color:#6b7280;">Mobile: <span style="color:#111827">${f.mobile || '—'}</span></p>
+            ${f.qualifications?.length ? `
+              <div class="section-title" style="margin-top:1.5rem;">Qualifications</div>
+              <ul style="font-size:.875rem;color:#374151;padding-left:1.25rem;line-height:1.8;">
+                ${f.qualifications.map(q => `<li>${q}</li>`).join('')}
+              </ul>` : ''}
+          </div>
+          <div>
+            <div class="section-title">Areas of Specialization</div>
+            <div class="tags">${(f.specialization||[]).map(s=>`<span class="tag" style="font-size:.8rem;padding:.3rem .75rem;">${s}</span>`).join('')}</div>
+            ${f.publications?.length ? `
+              <div class="section-title" style="margin-top:1.5rem;">Publications</div>
+              <ol style="font-size:.875rem;color:#374151;padding-left:1.25rem;line-height:1.8;">
+                ${f.publications.map(p=>`<li>${p}</li>`).join('')}
+              </ol>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).catch(() => {
+    document.getElementById('content').innerHTML = '<p style="color:#9ca3af;text-align:center;padding:4rem 0;">Faculty not found.</p>';
+  });
+</script>
+</body>
+</html>

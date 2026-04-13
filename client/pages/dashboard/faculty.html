@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Profile — ZHCET</title>
+  <link rel="stylesheet" href="../../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/index.html" class="brand">ZHCET Portal</a>
+  <div class="nav-links">
+    <a href="/index.html">Home</a>
+    <a href="/pages/faculties.html">Faculty</a>
+    <a href="/pages/dashboard/faculty.html">My Profile</a>
+  </div>
+  <a id="nav-auth" href="#" class="btn-login">Logout</a>
+</nav>
+
+<div class="container" style="max-width:600px;">
+  <h1 style="font-size:1.8rem;color:#166534;margin-bottom:1.5rem;">My Profile</h1>
+  <div id="alert" style="display:none;"></div>
+  <div id="content"></div>
+</div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/auth.js"></script>
+<script>
+  const user = requireRole('faculty');
+  document.getElementById('nav-auth').onclick = (e) => { e.preventDefault(); logout(); };
+
+  const faculty = user?.faculty;
+
+  if (!faculty) {
+    document.getElementById('content').innerHTML =
+      '<p style="color:#9ca3af;text-align:center;padding:3rem 0;">No faculty record linked. Contact admin.</p>';
+  } else {
+    document.getElementById('content').innerHTML = `
+      <div class="form-card" style="margin-bottom:1.5rem;">
+        <h2>Profile Info</h2>
+        ${[
+          ['Name', faculty.name],
+          ['Faculty ID', faculty.facultyId],
+          ['Designation', faculty.designation],
+          ['Department', faculty.department?.name],
+          ['Specialization', (faculty.specialization||[]).join(', ') || '—'],
+        ].map(([l,v]) => `
+          <div style="display:flex;gap:.75rem;font-size:.875rem;padding:.4rem 0;border-bottom:1px solid #f3f4f6;">
+            <span style="color:#6b7280;width:130px;flex-shrink:0;">${l}</span>
+            <span style="color:#111827;font-weight:500;">${v || '—'}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="form-card">
+        <h2>Update Contact Info</h2>
+        <p style="font-size:.85rem;color:#9ca3af;margin-bottom:1.25rem;">You can only update your mobile number and email address.</p>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>Mobile Number</label>
+          <input type="tel" id="f-mobile" value="${faculty.mobile || ''}"/>
+        </div>
+        <div class="form-group" style="margin-bottom:1.25rem;">
+          <label>Email Address</label>
+          <input type="email" id="f-email" value="${faculty.email || ''}"/>
+        </div>
+        <button class="btn-primary" onclick="saveContact()">Save Changes</button>
+      </div>
+    `;
+  }
+
+  async function saveContact() {
+    const mobile = document.getElementById('f-mobile').value.trim();
+    const email  = document.getElementById('f-email').value.trim();
+    const alert  = document.getElementById('alert');
+    try {
+      await api.patch(`/api/faculties/${faculty._id}/contact`, { mobile, email });
+      alert.className = 'alert alert-success';
+      alert.textContent = 'Contact info updated successfully.';
+      alert.style.display = 'block';
+      setTimeout(() => alert.style.display = 'none', 3000);
+    } catch (err) {
+      alert.className = 'alert alert-error';
+      alert.textContent = err.message;
+      alert.style.display = 'block';
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — ZHCET</title>
+  <link rel="stylesheet" href="../../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/index.html" class="brand">ZHCET Portal</a>
+  <div class="nav-links">
+    <a href="/index.html">Home</a>
+    <a href="/pages/departments.html">Academics</a>
+    <a href="/pages/faculties.html">Faculty</a>
+    <a href="/pages/dashboard/admin.html">Admin</a>
+  </div>
+  <a id="nav-auth" href="#" class="btn-login">Logout</a>
+</nav>
+
+<div class="container">
+  <h1 style="font-size:1.8rem;color:#166534;margin-bottom:1.5rem;">Admin Dashboard</h1>
+  <div id="alert" style="display:none;"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('faculty', this)">Faculty</button>
+    <button class="tab-btn"        onclick="switchTab('dept', this)">Departments</button>
+  </div>
+
+  <!-- FACULTY TAB -->
+  <div id="tab-faculty">
+    <div class="form-card">
+      <h2 id="form-title">Add Faculty</h2>
+      <input type="hidden" id="edit-id"/>
+      <div class="form-grid">
+        <div class="form-group"><label>Faculty ID</label><input id="f-facultyId" required/></div>
+        <div class="form-group"><label>Full Name</label><input id="f-name" required/></div>
+        <div class="form-group"><label>Email</label><input id="f-email" type="email" required/></div>
+        <div class="form-group"><label>Mobile</label><input id="f-mobile"/></div>
+        <div class="form-group"><label>Designation</label><input id="f-designation" required/></div>
+        <div class="form-group">
+          <label>Department</label>
+          <select id="f-department"><option value="">Select…</option></select>
+        </div>
+        <div class="form-group full"><label>Specialization (comma-separated)</label><input id="f-specialization" placeholder="Machine Learning, NLP"/></div>
+        <div class="form-group full"><label>Qualifications (comma-separated)</label><input id="f-qualifications" placeholder="B.Tech, M.Tech, Ph.D"/></div>
+      </div>
+      <div style="display:flex;gap:.75rem;margin-top:1rem;">
+        <button class="btn-primary" onclick="saveFaculty()">Save</button>
+        <button class="btn-secondary" id="btn-cancel" style="display:none" onclick="cancelEdit()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Dept</th><th>Designation</th><th>Email</th><th>Actions</th></tr></thead>
+        <tbody id="faculty-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DEPT TAB -->
+  <div id="tab-dept" style="display:none;">
+    <div class="form-card">
+      <h2>Add Department</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name</label><input id="d-name" required/></div>
+        <div class="form-group"><label>Short Name (e.g. CSE)</label><input id="d-shortName" required/></div>
+        <div class="form-group full"><label>Description</label><input id="d-description"/></div>
+      </div>
+      <button class="btn-primary" style="margin-top:1rem;" onclick="saveDept()">Add Department</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Short</th><th>Faculty Count</th><th>Action</th></tr></thead>
+        <tbody id="dept-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/auth.js"></script>
+<script>
+  requireRole('admin');
+  document.getElementById('nav-auth').onclick = (e) => { e.preventDefault(); logout(); };
+
+  let faculties   = [];
+  let departments = [];
+
+  function showAlert(msg, type = 'success') {
+    const el = document.getElementById('alert');
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  function switchTab(tab, btn) {
+    document.getElementById('tab-faculty').style.display = tab === 'faculty' ? 'block' : 'none';
+    document.getElementById('tab-dept').style.display = tab === 'dept' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Load data
+  function loadFaculties() {
+    api.get('/api/faculties?limit=100').then(res => {
+      faculties = res.data;
+      renderFacultyTable();
+    });
+  }
+
+  function loadDepartments() {
+    api.get('/api/departments').then(res => {
+      departments = res;
+      const sel = document.getElementById('f-department');
+      sel.innerHTML = '<option value="">Select…</option>' +
+        res.map(d => `<option value="${d._id}">${d.name}</option>`).join('');
+      renderDeptTable();
+    });
+  }
+
+  function renderFacultyTable() {
+    document.getElementById('faculty-tbody').innerHTML = faculties.map(f => `
+      <tr>
+        <td>${f.facultyId}</td>
+        <td><strong>${f.name}</strong></td>
+        <td>${f.department?.shortName || '—'}</td>
+        <td>${f.designation}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.email}</td>
+        <td style="display:flex;gap:.4rem;">
+          <button class="btn-edit"   onclick="editFaculty('${f._id}')">Edit</button>
+          <button class="btn-danger" onclick="deleteFaculty('${f._id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderDeptTable() {
+    document.getElementById('dept-tbody').innerHTML = departments.map(d => `
+      <tr>
+        <td><strong>${d.name}</strong></td>
+        <td>${d.shortName}</td>
+        <td>${d.facultyCount ?? '—'}</td>
+        <td><button class="btn-danger" onclick="deleteDept('${d._id}')">Delete</button></td>
+      </tr>
+    `).join('');
+  }
+
+  // Faculty CRUD
+  async function saveFaculty() {
+    const editId = document.getElementById('edit-id').value;
+    const payload = {
+      facultyId: document.getElementById('f-facultyId').value.trim(),
+      name: document.getElementById('f-name').value.trim(),
+      email: document.getElementById('f-email').value.trim(),
+      mobile: document.getElementById('f-mobile').value.trim(),
+      designation: document.getElementById('f-designation').value.trim(),
+      department: document.getElementById('f-department').value,
+      specialization: document.getElementById('f-specialization').value.split(',').map(s=>s.trim()).filter(Boolean),
+      qualifications: document.getElementById('f-qualifications').value.split(',').map(s=>s.trim()).filter(Boolean),
+    };
+    try {
+      if (editId) {
+        await api.put(`/api/faculties/${editId}`, payload);
+        showAlert('Faculty updated.');
+      } else {
+        await api.post('/api/faculties', payload);
+        showAlert('Faculty added.');
+      }
+      cancelEdit();
+      loadFaculties();
+    } catch (err) { showAlert(err.message, 'error'); }
+  }
+
+  function editFaculty(id) {
+    const f = faculties.find(x => x._id === id);
+    if (!f) return;
+    document.getElementById('edit-id').value = f._id;
+    document.getElementById('f-facultyId').value = f.facultyId;
+    document.getElementById('f-name').value = f.name;
+    document.getElementById('f-email').value = f.email;
+    document.getElementById('f-mobile').value = f.mobile || '';
+    document.getElementById('f-designation').value = f.designation;
+    document.getElementById('f-department').value = f.department?._id || f.department || '';
+    document.getElementById('f-specialization').value = (f.specialization||[]).join(', ');
+    document.getElementById('f-qualifications').value = (f.qualifications||[]).join(', ');
+    document.getElementById('form-title').textContent = 'Edit Faculty';
+    document.getElementById('btn-cancel').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEdit() {
+    document.getElementById('edit-id').value = '';
+    ['facultyId','name','email','mobile','designation','specialization','qualifications'].forEach(f =>
+      document.getElementById('f-'+f).value = '');
+    document.getElementById('f-department').value = '';
+    document.getElementById('form-title').textContent = 'Add Faculty';
+    document.getElementById('btn-cancel').style.display = 'none';
+  }
+
+  async function deleteFaculty(id) {
+    if (!confirm('Delete this faculty record?')) return;
+    await api.delete(`/api/faculties/${id}`);
+    showAlert('Deleted.');
+    loadFaculties();
+  }
+
+  // Dept CRUD
+  async function saveDept() {
+    const payload = {
+      name: document.getElementById('d-name').value.trim(),
+      shortName: document.getElementById('d-shortName').value.trim(),
+      description: document.getElementById('d-description').value.trim(),
+    };
+    try {
+      await api.post('/api/departments', payload);
+      document.getElementById('d-name').value = '';
+      document.getElementById('d-shortName').value = '';
+      document.getElementById('d-description').value = '';
+      showAlert('Department added.');
+      loadDepartments();
+    } catch (err) { showAlert(err.message, 'error'); }
+  }
+
+  async function deleteDept(id) {
+    if (!confirm('Delete this department?')) return;
+    await api.delete(`/api/departments/${id}`);
+    showAlert('Deleted.');
+    loadDepartments();
+  }
+
+  loadFaculties();
+  loadDepartments();
+</script>
+</body>
+</html>
